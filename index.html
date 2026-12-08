@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣民俗活動｜台語互動學習遊戲</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Tone.js 音效合成庫（無需外部音檔） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- 載入 Google Fonts 圓體與明體字型，營造台灣繪本與傳統慶典氛圍 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #FFF8EB;
+      background-image:
+        radial-gradient(#FDE68A 1.5px, transparent 1.5px),
+        radial-gradient(#FCA5A5 1.5px, #FFF8EB 1.5px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      color: #431407;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 晃動錯誤動畫 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    /* 彈跳出現動畫 */
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      75% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 星星閃耀動畫 */
+    @keyframes starBounce {
+      0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+      60% { transform: scale(1.25) rotate(10deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .star-pop-1 { animation: starBounce 0.5s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; opacity: 0; }
+    .star-pop-2 { animation: starBounce 0.5s 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; opacity: 0; }
+    .star-pop-3 { animation: starBounce 0.5s 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; opacity: 0; }
+
+    /* 慶典燈籠微擺動畫 */
+    @keyframes sway {
+      0%, 100% { transform: rotate(-3deg); }
+      50% { transform: rotate(3deg); }
+    }
+    .lantern-sway {
+      transform-origin: top center;
+      animation: sway 3s ease-in-out infinite;
+    }
+
+    /* 立體按鈕按壓效果 */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- 頂部裝飾彩帶與遊戲狀態列 -->
+  <header class="w-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white shadow-lg border-b-4 border-amber-300 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 標題區 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-100 text-red-600 flex items-center justify-center text-xl sm:text-2xl shadow-inner border-2 border-amber-300 lantern-sway">
+          🏮
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-black tracking-wide drop-shadow">台灣民俗活動</h1>
+          <p class="text-xs text-amber-100 hidden sm:block">看圖學台語語詞・趣味句子重組</p>
+        </div>
+      </div>
+
+      <!-- 遊戲進行中即時數據列（非遊戲中隱藏） -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="hud-bar" class="hidden flex items-center gap-2 sm:gap-3 text-sm sm:text-base font-bold">
+          <div class="bg-red-800/60 backdrop-blur-sm px-3 py-1 rounded-full border border-amber-300/60 flex items-center gap-1.5">
+            <span class="text-amber-200">進度</span>
+            <span id="hud-progress" class="text-white font-black">1 / 3</span>
+          </div>
+          <div class="bg-red-800/60 backdrop-blur-sm px-3 py-1 rounded-full border border-amber-300/60 flex items-center gap-1.5">
+            <span class="text-amber-200">錯誤</span>
+            <span id="hud-errors" class="text-amber-300 font-black">0</span>
+            <span class="text-xs text-amber-100">次</span>
+          </div>
+          <div class="bg-amber-100 text-red-800 px-3 py-1 rounded-full border-2 border-amber-400 shadow flex items-center gap-1.5">
+            <span>⏱️</span>
+            <span id="hud-timer" class="font-mono font-black tracking-wider">00:00</span>
+          </div>
+        </div>
+
+        <!-- 音效開關按鈕（方便課堂控制音量） -->
+        <button
+          id="btn-toggle-sound"
+          type="button"
+          title="切換音效開關"
+          class="bg-amber-100 hover:bg-amber-200 text-red-800 px-2.5 py-1 rounded-full border-2 border-amber-300 shadow text-sm sm:text-base font-black flex items-center gap-1 cursor-pointer transition"
+        >
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline text-xs">音效開</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容容器 -->
+  <main id="main-container" class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-4 py-3 sm:py-4 flex flex-col items-center justify-center">
+
+    <!-- ==================== 畫面 1：首頁登入與排行榜 ==================== -->
+    <section id="screen-start" class="w-full space-y-5 animate-pop">
+      <!-- 歡迎卡片 -->
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-amber-400 p-5 sm:p-7 text-center relative overflow-hidden">
+        <!-- 角落裝飾 -->
+        <div class="absolute -top-6 -left-6 w-20 h-20 bg-red-100 rounded-full opacity-70"></div>
+        <div class="absolute -bottom-6 -right-6 w-24 h-24 bg-amber-100 rounded-full opacity-70"></div>
+
+        <div class="inline-block bg-red-100 text-red-700 font-black px-4 py-1 rounded-full text-xs sm:text-sm mb-2 border border-red-300">
+          ✨ 閩南語文化小達人挑戰賽 ✨
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-red-700 mb-2 tracking-wide">
+          認識台灣熱鬧民俗活動！
+        </h2>
+        <p class="text-amber-900/80 text-sm sm:text-base max-w-xl mx-auto mb-4 leading-relaxed">
+          每次隨機挑戰 <span class="font-black text-red-600">3 道</span> 民俗關卡！先看插圖選出<span class="font-bold text-orange-600">台語語詞</span>，再排好<span class="font-bold text-orange-600">句子順序</span>。
+        </p>
+
+        <!-- 點選式班級與座號選擇器 -->
+        <div id="player-selector-box" class="max-w-xl mx-auto bg-amber-50 rounded-2xl p-4 sm:p-5 border-2 border-amber-300 shadow-inner text-left space-y-4">
+          <!-- 目前選擇狀態顯示列 -->
+          <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-xl border-2 border-orange-200">
+            <span class="text-amber-900 font-black text-sm sm:text-base">🎒 挑戰者班級座號：</span>
+            <span id="selected-player-preview" class="text-lg sm:text-xl font-black text-amber-500 tracking-wider">
+              尚未選取
+            </span>
+          </div>
+
+          <!-- 步驟一：選擇班級（501 / 502 / 503） -->
+          <div>
+            <div class="text-sm sm:text-base font-black text-red-800 mb-2">
+              1️⃣ 先點選班級：
+            </div>
+            <div id="class-btn-group" class="grid grid-cols-3 gap-2.5 sm:gap-3">
+              <!-- 由 JS 產生 501, 502, 503 按鈕 -->
+            </div>
+          </div>
+
+          <!-- 步驟二：選擇座號（1～25 號） -->
+          <div>
+            <div class="text-sm sm:text-base font-black text-red-800 mb-2">
+              2️⃣ 再點選座號（1～25號）：
+            </div>
+            <div id="seat-btn-grid" class="grid grid-cols-5 gap-2">
+              <!-- 由 JS 產生 1～25 號按鈕 -->
+            </div>
+          </div>
+
+          <p id="input-error-msg" class="text-red-600 text-sm font-black text-center hidden">
+            ⚠️ 請先點選「班級」和「座號」再開始挑戰喔！
+          </p>
+
+          <button
+            id="btn-start-game"
+            type="button"
+            class="w-full py-3.5 px-6 bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xl sm:text-2xl font-black rounded-2xl shadow-[0_6px_0_#991b1b] btn-3d cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>🚀</span>
+            <span>開始挑戰</span>
+          </button>
+        </div>
+
+        <!-- 三星評分規則小卡 -->
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left text-xs sm:text-sm max-w-2xl mx-auto">
+          <div class="bg-amber-50/90 border border-amber-300 rounded-2xl p-2.5 flex items-center gap-2">
+            <span class="text-lg">⭐⭐⭐</span>
+            <div>
+              <div class="font-black text-amber-900">民俗小達人</div>
+              <div class="text-amber-700">45秒內且最多錯1次</div>
+            </div>
+          </div>
+          <div class="bg-orange-50/90 border border-orange-200 rounded-2xl p-2.5 flex items-center gap-2">
+            <span class="text-lg">⭐⭐</span>
+            <div>
+              <div class="font-black text-orange-900">表現很棒喔</div>
+              <div class="text-orange-700">60秒內且最多錯4次</div>
+            </div>
+          </div>
+          <div class="bg-red-50/90 border border-red-200 rounded-2xl p-2.5 flex items-center gap-2">
+            <span class="text-lg">⭐</span>
+            <div>
+              <div class="font-black text-red-900">繼續加油</div>
+              <div class="text-red-700">完成3題即獲鼓勵星</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 首頁前五名榮譽排行榜 -->
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-orange-300 p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl sm:text-2xl font-black text-red-700 flex items-center gap-2">
+            <span>🏆</span>
+            <span>前五名榮譽排行榜</span>
+          </h3>
+          <button
+            type="button"
+            onclick="requestClearLeaderboard()"
+            class="text-xs sm:text-sm text-amber-700 hover:text-red-600 underline font-bold px-2 py-1 rounded-lg cursor-pointer"
+          >
+            清除紀錄
+          </button>
+        </div>
+        <div id="start-leaderboard-container" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 畫面 2：遊戲進行畫面（單頁免捲動設計） ==================== -->
+    <section id="screen-game" class="hidden w-full">
+      <!-- 關卡主卡片 -->
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-amber-400 p-3.5 sm:p-5">
+        <!-- 階段指示膠囊與挑戰者 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span id="stage-badge" class="inline-flex items-center gap-1.5 bg-orange-100 text-orange-800 border-2 border-orange-300 px-3.5 py-1 rounded-full font-black text-sm sm:text-base">
+            🖼️ 第一關：看圖選語詞
+          </span>
+          <span class="text-xs sm:text-sm font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
+            挑戰者：<strong id="current-player-label" class="text-red-700"></strong>
+          </span>
+        </div>
+
+        <!-- 互動回饋訊息條（緊湊高度避免擠壓畫面） -->
+        <div id="feedback-banner" class="mb-2.5 min-h-[40px] flex items-center justify-center">
+          <p id="feedback-text" class="text-sm sm:text-lg font-black text-amber-800 text-center px-4 py-1.5 rounded-xl w-full">
+            請仔細觀察圖片，選出正確的台語民俗語詞！
+          </p>
+        </div>
+
+        <!-- ========== 階段一：左圖右選（電腦平板並排、手機緊湊堆疊，免拉動滑鼠） ========== -->
+        <div id="stage-1-layout" class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center">
+          <!-- 插圖展示框 -->
+          <div id="illustration-wrapper" class="md:col-span-7 w-full bg-gradient-to-b from-amber-50 to-orange-50 rounded-2xl border-3 border-amber-300 p-2 shadow-inner">
+            <div id="illustration-box" class="w-full aspect-[16/10] max-h-[30vh] md:max-h-[44vh] mx-auto rounded-xl overflow-hidden bg-white flex items-center justify-center shadow-sm">
+              <!-- SVG 插圖將動態注入此處 -->
+            </div>
+          </div>
+
+          <!-- 4 個純漢字選項按鈕 -->
+          <div id="stage-1-area" class="md:col-span-5">
+            <div id="word-options-grid" class="grid grid-cols-2 md:grid-cols-1 gap-2.5 sm:gap-3">
+              <!-- 4 個純漢字選項按鈕動態產生 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 階段二專屬頂部主題語詞徽章（隱藏圖片後改以大字徽章呈現） -->
+        <div id="stage-2-topic-header" class="hidden my-1.5 text-center animate-pop">
+          <div class="inline-flex items-center gap-2 bg-gradient-to-r from-red-600 to-orange-500 text-white px-6 py-2 rounded-2xl shadow-md border-2 border-amber-300">
+            <span class="text-sm sm:text-base font-bold text-amber-100">主題語詞：</span>
+            <span id="revealed-word-text" class="text-2xl sm:text-3xl font-black tracking-widest">
+              <!-- 正確語詞 -->
+            </span>
+          </div>
+        </div>
+
+        <!-- ========== 階段二：句子重組排序（無圖片・大字體單頁版） ========== -->
+        <div id="stage-2-area" class="hidden mt-2 space-y-3.5 animate-pop">
+          <!-- 作答框（空白橫線區） -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="text-sm sm:text-base font-black text-red-800">📝 請依序點選下方語詞排出完整句子（點擊已選區塊可退回）：</span>
+              <button
+                id="btn-reset-sentence"
+                type="button"
+                class="text-xs sm:text-sm bg-amber-200 hover:bg-amber-300 text-amber-900 font-black px-3.5 py-1 rounded-full cursor-pointer transition"
+              >
+                ↺ 全部重排
+              </button>
+            </div>
+            <div
+              id="sentence-answer-slots"
+              class="min-h-[82px] p-3 sm:p-4 bg-amber-50/95 rounded-2xl border-4 border-dashed border-orange-400 flex flex-wrap items-center gap-2.5 sm:gap-3 transition-all"
+            >
+              <!-- 已選取的語詞區塊 -->
+            </div>
+          </div>
+
+          <!-- 打亂的語詞區塊選項池 -->
+          <div>
+            <div class="text-xs sm:text-sm font-black text-amber-800 mb-1.5">🧩 待選語詞區塊（點擊加入句子）：</div>
+            <div
+              id="sentence-word-pool"
+              class="min-h-[78px] p-3 sm:p-4 bg-orange-50/80 rounded-2xl border-3 border-orange-200 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3"
+            >
+              <!-- 打亂的區塊按鈕 -->
+            </div>
+          </div>
+
+          <!-- 檢查答案 / 下一題 按鈕區 -->
+          <div class="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              id="btn-check-sentence"
+              type="button"
+              class="w-full sm:w-auto min-w-[210px] py-3 px-8 bg-gradient-to-b from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white text-lg sm:text-xl font-black rounded-2xl shadow-[0_5px_0_#9a3412] btn-3d cursor-pointer"
+            >
+              ✔️ 檢查答案
+            </button>
+            <button
+              id="btn-next-question"
+              type="button"
+              class="hidden w-full sm:w-auto min-w-[230px] py-3 px-8 bg-gradient-to-b from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white text-lg sm:text-xl font-black rounded-2xl shadow-[0_5px_0_#166534] btn-3d cursor-pointer animate-pop"
+            >
+              下一題 ➡️
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 畫面 3：結算與榮譽排行榜 ==================== -->
+    <section id="screen-result" class="hidden w-full space-y-6 animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-amber-400 p-6 sm:p-8 text-center relative overflow-hidden">
+        <div class="inline-block bg-amber-100 text-amber-900 font-black px-4 py-1 rounded-full text-sm mb-2 border border-amber-300">
+          🎉 挑戰完成！成績結算 🎉
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-red-700 mb-1">
+          挑戰者：<span id="result-player-id" class="underline decoration-amber-400"></span>
+        </h2>
+
+        <!-- 三顆星動畫展示 -->
+        <div id="result-stars-display" class="my-4 flex items-center justify-center gap-3 sm:gap-5 text-5xl sm:text-7xl select-none">
+          <!-- 動態產生三顆星 -->
+        </div>
+
+        <!-- 星等稱號 -->
+        <div id="result-rank-title" class="text-2xl sm:text-3xl font-black text-orange-600 mb-4">
+          <!-- 民俗小達人 -->
+        </div>
+
+        <!-- 數據統計卡 -->
+        <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-md mx-auto mb-5">
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 sm:p-4">
+            <div class="text-xs sm:text-sm font-bold text-amber-800">⏱️ 總花費時間</div>
+            <div class="text-2xl sm:text-3xl font-black text-red-700 mt-1">
+              <span id="result-time">0</span> <span class="text-base">秒</span>
+            </div>
+          </div>
+          <div class="bg-orange-50 border-2 border-orange-300 rounded-2xl p-3 sm:p-4">
+            <div class="text-xs sm:text-sm font-bold text-orange-800">❌ 累計錯誤次數</div>
+            <div class="text-2xl sm:text-3xl font-black text-red-700 mt-1">
+              <span id="result-errors">0</span> <span class="text-base">次</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 升級建議提示框 -->
+        <div id="result-advice-box" class="max-w-lg mx-auto bg-gradient-to-r from-amber-100 to-orange-100 border-2 border-amber-400 rounded-2xl p-4 text-amber-950 font-bold text-sm sm:text-base mb-6">
+          <!-- 動態產生距離下一顆星的建議 -->
+        </div>
+
+        <!-- 操作按鈕 -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button
+            id="btn-play-again"
+            type="button"
+            class="py-3.5 px-8 bg-gradient-to-b from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white text-lg sm:text-xl font-black rounded-2xl shadow-[0_5px_0_#991b1b] btn-3d cursor-pointer flex items-center gap-2"
+          >
+            <span>🔄</span>
+            <span>再玩一次（隨機抽3題）</span>
+          </button>
+          <button
+            id="btn-back-home"
+            type="button"
+            class="py-3.5 px-6 bg-amber-200 hover:bg-amber-300 text-amber-950 text-lg font-black rounded-2xl shadow-[0_5px_0_#b45309] btn-3d cursor-pointer"
+          >
+            🏠 回首頁換人挑戰
+          </button>
+        </div>
+      </div>
+
+      <!-- 結算畫面排行榜 -->
+      <div class="bg-white/95 rounded-3xl shadow-xl border-4 border-orange-300 p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl sm:text-2xl font-black text-red-700 flex items-center gap-2">
+            <span>🏆</span>
+            <span>前五名榮譽排行榜</span>
+          </h3>
+          <button
+            type="button"
+            onclick="requestClearLeaderboard()"
+            class="text-xs sm:text-sm text-amber-700 hover:text-red-600 underline font-bold px-2 py-1 rounded-lg cursor-pointer"
+          >
+            清除紀錄
+          </button>
+        </div>
+        <div id="result-leaderboard-container" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 自訂確認清除對話框（取代 confirm()） -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-red-400 p-6 max-w-sm w-full text-center shadow-2xl animate-pop">
+      <div class="text-4xl mb-2">🧹</div>
+      <h4 class="text-xl font-black text-red-700 mb-2">確定要清除排行榜嗎？</h4>
+      <p class="text-sm text-amber-900 mb-5">清除後將恢復為預設的 3 筆示範成績，學生紀錄會被清空喔！</p>
+      <div class="flex gap-3 justify-center">
+        <button
+          type="button"
+          onclick="closeConfirmModal()"
+          class="flex-1 py-2.5 px-4 bg-gray-200 hover:bg-gray-300 text-gray-800 font-black rounded-xl cursor-pointer"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          onclick="confirmClearLeaderboard()"
+          class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl cursor-pointer"
+        >
+          確定清除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頁尾（遊戲進行中自動隱藏以保留完整畫面空間） -->
+  <footer id="app-footer" class="text-center text-xs text-amber-900/70 py-3 px-4">
+    台灣閩南語（台語）民俗文化教學互動遊戲網頁・支援電腦與平板觸控操作
+  </footer>
+
+  <script>
+    /* =====================================================================
+       1. 完整 9 道台灣民俗活動題庫與客製化繪本風 SVG 向量插圖
+       ===================================================================== */
+    const FOLK_QUESTIONS = [
+      {
+        id: 1,
+        word: '迎媽祖',
+        sentence: '舊曆三月二三媽祖生，各地的信眾會去迎媽祖。',
+        chunks: ['舊曆三月二三', '媽祖生，', '各地的', '信眾', '會去迎媽祖。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <defs>
+              <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#FEF3C7"/>
+                <stop offset="100%" stop-color="#FDE68A"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="250" fill="url(#sky1)"/>
+            <!-- 廣場地面 -->
+            <rect y="185" width="400" height="65" fill="#FDBA74"/>
+            <!-- 傳統廟宇背景 -->
+            <path d="M40 185 L40 105 L200 105 L200 185 Z" fill="#DC2626"/>
+            <path d="M20 108 Q120 75 220 108 L205 118 Q120 92 35 118 Z" fill="#D97706" stroke="#92400E" stroke-width="2"/>
+            <path d="M55 85 Q120 60 185 85 L175 93 Q120 73 65 93 Z" fill="#B45309"/>
+            <rect x="95" y="130" width="50" height="55" fill="#7F1D1D" rx="4"/>
+            <rect x="85" y="112" width="70" height="14" fill="#FBBF24" rx="2"/>
+            <!-- 紅燈籠 -->
+            <ellipse cx="55" cy="128" rx="9" ry="12" fill="#EF4444" stroke="#FBBF24" stroke-width="2"/>
+            <ellipse cx="185" cy="128" rx="9" ry="12" fill="#EF4444" stroke="#FBBF24" stroke-width="2"/>
+            <!-- 繡旗與涼傘 -->
+            <line x1="255" y1="55" x2="255" y2="195" stroke="#92400E" stroke-width="4"/>
+            <polygon points="255,58 295,72 255,88" fill="#EF4444" stroke="#FBBF24" stroke-width="2"/>
+            <rect x="135" y="65" width="34" height="42" rx="6" fill="#F59E0B" stroke="#B91C1C" stroke-width="2"/>
+            <line x1="152" y1="107" x2="152" y2="195" stroke="#78350F" stroke-width="4"/>
+            <!-- 華麗媽祖神轎 -->
+            <g transform="translate(215, 92)">
+              <!-- 轎頂 -->
+              <path d="M12 28 L68 28 L58 10 L22 10 Z" fill="#F59E0B" stroke="#B91C1C" stroke-width="2.5"/>
+              <circle cx="40" cy="7" r="5" fill="#EF4444"/>
+              <!-- 轎身 -->
+              <rect x="18" y="28" width="44" height="46" fill="#B91C1C" stroke="#FBBF24" stroke-width="3" rx="3"/>
+              <rect x="27" y="35" width="26" height="32" fill="#FEF3C7" rx="2"/>
+              <!-- 媽祖神像剪影 -->
+              <circle cx="40" cy="46" r="6" fill="#92400E"/>
+              <path d="M30 64 Q40 52 50 64 Z" fill="#D97706"/>
+              <!-- 轎槓 -->
+              <line x1="-15" y1="68" x2="95" y2="68" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <!-- 轎夫與隨香信眾 -->
+            <g>
+              <circle cx="205" cy="152" r="9" fill="#FED7AA"/>
+              <path d="M196 148 Q205 138 214 148 Z" fill="#FBBF24"/>
+              <rect x="197" y="161" width="16" height="26" rx="4" fill="#EF4444"/>
+              <circle cx="305" cy="152" r="9" fill="#FED7AA"/>
+              <path d="M296 148 Q305 138 314 148 Z" fill="#FBBF24"/>
+              <rect x="297" y="161" width="16" height="26" rx="4" fill="#EF4444"/>
+              <!-- 信眾持香 -->
+              <circle cx="348" cy="156" r="8" fill="#FED7AA"/>
+              <rect x="341" y="164" width="14" height="24" rx="4" fill="#3B82F6"/>
+              <line x1="336" y1="164" x2="328" y2="148" stroke="#B45309" stroke-width="2"/>
+              <circle cx="328" cy="147" r="2" fill="#EF4444"/>
+            </g>
+            <!-- 鞭炮與喜慶火花 -->
+            <g fill="#EF4444">
+              <rect x="368" y="65" width="6" height="14" rx="2" transform="rotate(20 368 65)"/>
+              <rect x="375" y="82" width="6" height="14" rx="2" transform="rotate(-15 375 82)"/>
+              <rect x="366" y="100" width="6" height="14" rx="2" transform="rotate(25 366 100)"/>
+              <circle cx="360" cy="122" r="5" fill="#F59E0B"/>
+              <circle cx="378" cy="118" r="4" fill="#EF4444"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 2,
+        word: '燒王船',
+        sentence: '燒王船是一種消災祈福的儀式。',
+        chunks: ['燒王船', '是一種', '消災祈福的', '儀式。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <defs>
+              <linearGradient id="sunset2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1E1B4B"/>
+                <stop offset="55%" stop-color="#9A3412"/>
+                <stop offset="100%" stop-color="#F59E0B"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="250" fill="url(#sunset2)"/>
+            <!-- 海浪與沙灘 -->
+            <path d="M0 175 Q100 165 200 175 T400 175 L400 250 L0 250 Z" fill="#0369A1"/>
+            <path d="M0 195 Q120 188 240 198 T400 195 L400 250 L0 250 Z" fill="#FDE68A"/>
+            <!-- 船桅與彩旗 -->
+            <line x1="150" y1="42" x2="150" y2="155" stroke="#78350F" stroke-width="5"/>
+            <line x1="210" y1="28" x2="210" y2="155" stroke="#78350F" stroke-width="6"/>
+            <line x1="265" y1="48" x2="265" y2="155" stroke="#78350F" stroke-width="5"/>
+            <!-- 帥旗與風帆 -->
+            <polygon points="210,30 252,42 210,56" fill="#EF4444" stroke="#FBBF24" stroke-width="2"/>
+            <polygon points="150,45 182,55 150,66" fill="#F59E0B"/>
+            <rect x="165" y="72" width="38" height="48" rx="3" fill="#FEF3C7" stroke="#DC2626" stroke-width="2"/>
+            <rect x="220" y="68" width="36" height="52" rx="3" fill="#FEF3C7" stroke="#DC2626" stroke-width="2"/>
+            <!-- 彩繪木造王船船身 -->
+            <path d="M85 132 Q205 155 320 125 L295 182 Q200 195 110 182 Z" fill="#DC2626" stroke="#FBBF24" stroke-width="3"/>
+            <path d="M98 148 Q205 166 308 142" fill="none" stroke="#FBBF24" stroke-width="4"/>
+            <circle cx="122" cy="145" r="7" fill="#FEF3C7" stroke="#1E3A8A" stroke-width="2"/>
+            <circle cx="122" cy="145" r="3" fill="#1E3A8A"/>
+            <!-- 船艙樓閣 -->
+            <rect x="172" y="122" width="66" height="24" fill="#F59E0B" stroke="#78350F" stroke-width="2" rx="2"/>
+            <!-- 祈福火焰與金紙堆 -->
+            <g>
+              <path d="M95 198 Q115 155 135 195 Q150 150 165 198 Z" fill="#F97316"/>
+              <path d="M245 198 Q265 152 285 195 Q300 158 315 198 Z" fill="#F97316"/>
+              <path d="M110 198 Q122 170 132 198 Z" fill="#FDE047"/>
+              <path d="M260 198 Q272 168 282 198 Z" fill="#FDE047"/>
+            </g>
+            <!-- 觀禮信眾剪影 -->
+            <g fill="#451A03">
+              <circle cx="45" cy="205" r="7"/><rect x="39" y="213" width="12" height="22" rx="3"/>
+              <circle cx="68" cy="208" r="7"/><rect x="62" y="216" width="12" height="20" rx="3"/>
+              <circle cx="342" cy="206" r="7"/><rect x="336" y="214" width="12" height="22" rx="3"/>
+              <circle cx="366" cy="209" r="7"/><rect x="360" y="217" width="12" height="20" rx="3"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 3,
+        word: '放天燈',
+        sentence: '逐家做伙去平溪放天燈。',
+        chunks: ['逐家', '做伙', '去平溪', '放天燈。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <defs>
+              <linearGradient id="night3" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0F172A"/>
+                <stop offset="100%" stop-color="#1E3A8A"/>
+              </linearGradient>
+              <radialGradient id="glow3" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#EA580C" stop-opacity="0.95"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="250" fill="url(#night3)"/>
+            <!-- 繁星 -->
+            <g fill="#FEF9C3">
+              <circle cx="45" cy="30" r="2"/><circle cx="110" cy="22" r="2.5"/><circle cx="290" cy="28" r="2"/>
+              <circle cx="355" cy="40" r="2.5"/><circle cx="235" cy="18" r="1.8"/><circle cx="75" cy="65" r="1.5"/>
+            </g>
+            <!-- 平溪山城剪影 -->
+            <path d="M0 175 Q90 120 195 168 Q295 115 400 165 L400 250 L0 250 Z" fill="#1E293B"/>
+            <!-- 遠處升空的小天燈群 -->
+            <g fill="#FB923C">
+              <path d="M72 52 L88 52 L84 70 L76 70 Z"/><circle cx="80" cy="68" r="3" fill="#FEF08A"/>
+              <path d="M132 34 L146 34 L143 50 L135 50 Z"/><circle cx="139" cy="48" r="2.5" fill="#FEF08A"/>
+              <path d="M268 42 L286 42 L282 62 L272 62 Z"/><circle cx="277" cy="60" r="3" fill="#FEF08A"/>
+              <path d="M326 68 L340 68 L337 83 L329 83 Z"/><circle cx="333" cy="81" r="2.5" fill="#FEF08A"/>
+            </g>
+            <!-- 中央大天燈 -->
+            <g transform="translate(162, 68)">
+              <ellipse cx="38" cy="42" rx="46" ry="50" fill="#F97316" opacity="0.25"/>
+              <path d="M14 12 Q38 0 62 12 L54 68 L22 68 Z" fill="url(#glow3)" stroke="#FDBA74" stroke-width="2"/>
+              <line x1="38" y1="6" x2="38" y2="68" stroke="#DC2626" stroke-width="1.5" opacity="0.6"/>
+              <text x="38" y="45" text-anchor="middle" font-size="16" font-weight="900" fill="#B91C1C">平安</text>
+              <ellipse cx="38" cy="68" rx="16" ry="4" fill="#78350F"/>
+              <circle cx="38" cy="66" r="5" fill="#FEF08A"/>
+            </g>
+            <!-- 鐵道與放天燈的親子 -->
+            <rect y="218" width="400" height="32" fill="#334155"/>
+            <line x1="0" y1="226" x2="400" y2="226" stroke="#94A3B8" stroke-width="3"/>
+            <line x1="0" y1="238" x2="400" y2="238" stroke="#94A3B8" stroke-width="3"/>
+            <!-- 家長與學童 -->
+            <circle cx="152" cy="172" r="10" fill="#FED7AA"/>
+            <rect x="143" y="183" width="18" height="35" rx="5" fill="#F43F5E"/>
+            <line x1="158" y1="188" x2="178" y2="155" stroke="#FED7AA" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="248" cy="178" r="9" fill="#FED7AA"/>
+            <rect x="240" y="188" width="16" height="30" rx="5" fill="#38BDF8"/>
+            <line x1="242" y1="192" x2="222" y2="158" stroke="#FED7AA" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 4,
+        word: '搶孤',
+        sentence: '舊曆七月宜蘭頭城會舉辦搶孤的活動。',
+        chunks: ['舊曆七月', '宜蘭', '頭城', '會舉辦', '搶孤的活動。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <rect width="400" height="250" fill="#BAE6FD"/>
+            <!-- 白雲與遠山 -->
+            <circle cx="70" cy="45" r="18" fill="#FFFFFF"/><circle cx="90" cy="45" r="22" fill="#FFFFFF"/><circle cx="112" cy="48" r="16" fill="#FFFFFF"/>
+            <path d="M0 190 Q110 155 220 185 T400 175 L400 250 L0 250 Z" fill="#86EFAC"/>
+            <rect y="205" width="400" height="45" fill="#FDE68A"/>
+            <!-- 高聳竹造孤棧（高塔） -->
+            <g>
+              <polygon points="184,22 216,22 224,132 176,132" fill="#D97706" stroke="#78350F" stroke-width="2.5"/>
+              <!-- 橫向竹編紋理 -->
+              <line x1="182" y1="45" x2="218" y2="45" stroke="#78350F" stroke-width="2"/>
+              <line x1="180" y1="70" x2="220" y2="70" stroke="#78350F" stroke-width="2"/>
+              <line x1="178" y1="95" x2="222" y2="95" stroke="#78350F" stroke-width="2"/>
+              <!-- 頂端順風旗 -->
+              <line x1="200" y1="6" x2="200" y2="24" stroke="#78350F" stroke-width="3"/>
+              <polygon points="200,6 234,13 200,20" fill="#EF4444"/>
+              <!-- 孤棚平台 -->
+              <rect x="135" y="130" width="130" height="12" fill="#92400E" rx="2"/>
+              <!-- 塗滿牛油的粗大孤柱 -->
+              <rect x="148" y="142" width="12" height="68" fill="#F59E0B" stroke="#78350F" stroke-width="2"/>
+              <rect x="194" y="142" width="12" height="68" fill="#F59E0B" stroke="#78350F" stroke-width="2"/>
+              <rect x="240" y="142" width="12" height="68" fill="#F59E0B" stroke="#78350F" stroke-width="2"/>
+            </g>
+            <!-- 奮力攀爬的選手 -->
+            <g>
+              <circle cx="154" cy="158" r="7" fill="#FED7AA"/>
+              <rect x="147" y="165" width="14" height="18" rx="4" fill="#EF4444"/>
+              <circle cx="200" cy="148" r="7" fill="#FED7AA"/>
+              <rect x="193" y="155" width="14" height="18" rx="4" fill="#2563EB"/>
+              <circle cx="246" cy="164" r="7" fill="#FED7AA"/>
+              <rect x="239" y="171" width="14" height="18" rx="4" fill="#16A34A"/>
+            </g>
+            <!-- 下方圍觀歡呼群眾 -->
+            <g>
+              <circle cx="75" cy="196" r="8" fill="#FED7AA"/><rect x="68" y="204" width="14" height="24" rx="4" fill="#F97316"/>
+              <circle cx="102" cy="198" r="8" fill="#FED7AA"/><rect x="95" y="206" width="14" height="24" rx="4" fill="#3B82F6"/>
+              <circle cx="300" cy="197" r="8" fill="#FED7AA"/><rect x="293" y="205" width="14" height="24" rx="4" fill="#EC4899"/>
+              <circle cx="328" cy="195" r="8" fill="#FED7AA"/><rect x="321" y="203" width="14" height="24" rx="4" fill="#EAB308"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 5,
+        word: '普渡',
+        sentence: '普渡的時，阿母會攢真濟祭品。',
+        chunks: ['普渡的時，', '阿母', '會攢', '真濟', '祭品。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <rect width="400" height="250" fill="#FEF3C7"/>
+            <rect y="185" width="400" height="65" fill="#E5E7EB"/>
+            <!-- 彩色雨棚頂 -->
+            <path d="M25 58 L375 58 L355 30 L45 30 Z" fill="#F97316"/>
+            <path d="M45 30 L110 30 L100 58 L25 58 Z" fill="#EF4444"/>
+            <path d="M175 30 L235 30 L240 58 L170 58 Z" fill="#FACC15"/>
+            <path d="M295 30 L355 30 L375 58 L305 58 Z" fill="#3B82F6"/>
+            <line x1="40" y1="58" x2="40" y2="195" stroke="#6B7280" stroke-width="4"/>
+            <line x1="360" y1="58" x2="360" y2="195" stroke="#6B7280" stroke-width="4"/>
+            <!-- 慶讚中元紅布條 -->
+            <rect x="115" y="64" width="170" height="26" rx="4" fill="#DC2626" stroke="#FBBF24" stroke-width="2"/>
+            <text x="200" y="82" text-anchor="middle" font-size="14" font-weight="900" fill="#FEF08A">慶讚中元</text>
+            <!-- 長條紅桌與豐盛祭品 -->
+            <rect x="65" y="145" width="270" height="45" fill="#DC2626" stroke="#991B1B" stroke-width="2" rx="3"/>
+            <rect x="60" y="140" width="280" height="10" fill="#B91C1C" rx="2"/>
+            <!-- 祭品：香爐、水果盤、飲料零食、普渡旗 -->
+            <rect x="186" y="122" width="28" height="18" rx="4" fill="#F59E0B" stroke="#78350F" stroke-width="2"/>
+            <line x1="194" y1="108" x2="194" y2="122" stroke="#EF4444" stroke-width="2"/>
+            <line x1="200" y1="106" x2="200" y2="122" stroke="#EF4444" stroke-width="2"/>
+            <line x1="206" y1="108" x2="206" y2="122" stroke="#EF4444" stroke-width="2"/>
+            <!-- 水果盤 -->
+            <ellipse cx="135" cy="138" rx="24" ry="5" fill="#FBBF24"/>
+            <circle cx="126" cy="130" r="7" fill="#EF4444"/>
+            <circle cx="138" cy="129" r="7" fill="#F97316"/>
+            <circle cx="148" cy="131" r="6" fill="#22C55E"/>
+            <polygon points="135,112 152,118 135,124" fill="#22C55E"/>
+            <line x1="135" y1="112" x2="135" y2="135" stroke="#78350F" stroke-width="2"/>
+            <!-- 零食飲料箱 -->
+            <rect x="235" y="116" width="32" height="24" rx="3" fill="#3B82F6" stroke="#1D4ED8" stroke-width="1.5"/>
+            <rect x="275" y="120" width="28" height="20" rx="3" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5"/>
+            <rect x="80" y="122" width="26" height="18" rx="3" fill="#EC4899"/>
+            <!-- 阿母與小朋友持香拜拜 -->
+            <g>
+              <circle cx="170" cy="174" r="10" fill="#FED7AA"/>
+              <path d="M160 172 Q170 158 180 172" fill="#451A03"/>
+              <rect x="160" y="184" width="20" height="44" rx="6" fill="#F43F5E"/>
+              <circle cx="225" cy="184" r="8" fill="#FED7AA"/>
+              <rect x="217" y="192" width="16" height="36" rx="5" fill="#38BDF8"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 6,
+        word: '做十六歲',
+        sentence: '「做十六歲」是臺南真重要的活動之一。',
+        chunks: ['「做十六歲」', '是臺南', '真重要的', '活動之一。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <rect width="400" height="250" fill="#FFF1F2"/>
+            <!-- 廟宇紅柱與地板 -->
+            <rect x="25" y="0" width="22" height="215" fill="#B91C1C"/>
+            <rect x="353" y="0" width="22" height="215" fill="#B91C1C"/>
+            <rect y="205" width="400" height="45" fill="#FDBA74"/>
+            <!-- 華麗七娘媽亭（彩色紙雕神亭） -->
+            <g transform="translate(135, 35)">
+              <!-- 亭頂三層華蓋 -->
+              <polygon points="65,4 115,28 15,28" fill="#EC4899" stroke="#FBBF24" stroke-width="2.5"/>
+              <polygon points="65,24 125,48 5,48" fill="#F59E0B" stroke="#DC2626" stroke-width="2.5"/>
+              <rect x="25" y="48" width="80" height="16" fill="#DC2626" stroke="#FBBF24" stroke-width="2"/>
+              <text x="65" y="60" text-anchor="middle" font-size="11" font-weight="900" fill="#FEF08A">七娘媽亭</text>
+              <!-- 亭柱（中空讓少年鑽過） -->
+              <rect x="22" y="64" width="10" height="105" fill="#F43F5E" stroke="#FBBF24" stroke-width="1.5"/>
+              <rect x="98" y="64" width="10" height="105" fill="#F43F5E" stroke="#FBBF24" stroke-width="1.5"/>
+              <!-- 彩球裝飾 -->
+              <circle cx="22" cy="70" r="6" fill="#38BDF8"/>
+              <circle cx="108" cy="70" r="6" fill="#38BDF8"/>
+            </g>
+            <!-- 長輩扶持七娘媽亭微笑祝福 -->
+            <g>
+              <circle cx="105" cy="128" r="12" fill="#FED7AA"/>
+              <circle cx="105" cy="116" r="6" fill="#9CA3AF"/>
+              <rect x="93" y="140" width="24" height="65" rx="8" fill="#9333EA"/>
+              <line x1="115" y1="150" x2="155" y2="142" stroke="#FED7AA" stroke-width="6" stroke-linecap="round"/>
+
+              <circle cx="295" cy="128" r="12" fill="#FED7AA"/>
+              <circle cx="295" cy="116" r="6" fill="#9CA3AF"/>
+              <rect x="283" y="140" width="24" height="65" rx="8" fill="#EA580C"/>
+              <line x1="285" y1="150" x2="245" y2="142" stroke="#FED7AA" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <!-- 十六歲少年蹲低身軀鑽亭 -->
+            <g>
+              <circle cx="200" cy="162" r="11" fill="#FED7AA"/>
+              <path d="M189 159 Q200 147 211 159 Z" fill="#1F2937"/>
+              <path d="M182 175 Q200 168 218 175 L224 205 L176 205 Z" fill="#DC2626" stroke="#FBBF24" stroke-width="2"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 7,
+        word: '炸寒單爺',
+        sentence: '臺東佇元宵節這工有炸寒單爺的民俗活動。',
+        chunks: ['臺東', '佇元宵節這工', '有炸寒單爺的', '民俗活動。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <rect width="400" height="250" fill="#18181B"/>
+            <!-- 鞭炮紅光煙霧背景 -->
+            <circle cx="200" cy="120" r="95" fill="#EA580C" opacity="0.28"/>
+            <circle cx="200" cy="120" r="62" fill="#FACC15" opacity="0.25"/>
+            <rect y="205" width="400" height="45" fill="#27272A"/>
+            <!-- 神轎竹竿與藤椅 -->
+            <line x1="115" y1="162" x2="285" y2="162" stroke="#D97706" stroke-width="7" stroke-linecap="round"/>
+            <line x1="115" y1="172" x2="285" y2="172" stroke="#B45309" stroke-width="7" stroke-linecap="round"/>
+            <rect x="180" y="138" width="40" height="26" rx="4" fill="#92400E" stroke="#F59E0B" stroke-width="2"/>
+            <!-- 寒單爺（赤膊、紅短褲、紅頭巾、手持榕樹枝） -->
+            <g>
+              <circle cx="200" cy="84" r="12" fill="#FDBA74"/>
+              <rect x="188" y="74" width="24" height="6" rx="2" fill="#EF4444"/>
+              <!-- 赤膊上身與紅短褲 -->
+              <rect x="186" y="96" width="28" height="28" rx="6" fill="#FDBA74"/>
+              <rect x="186" y="122" width="28" height="16" rx="3" fill="#DC2626"/>
+              <!-- 手持綠色榕樹枝護身 -->
+              <line x1="186" y1="104" x2="164" y2="92" stroke="#FDBA74" stroke-width="6" stroke-linecap="round"/>
+              <ellipse cx="158" cy="86" rx="14" ry="9" fill="#16A34A" transform="rotate(-25 158 86)"/>
+              <line x1="214" y1="104" x2="236" y2="92" stroke="#FDBA74" stroke-width="6" stroke-linecap="round"/>
+              <ellipse cx="242" cy="86" rx="14" ry="9" fill="#16A34A" transform="rotate(25 242 86)"/>
+            </g>
+            <!-- 轎夫 -->
+            <circle cx="132" cy="148" r="9" fill="#FED7AA"/><rect x="124" y="157" width="16" height="48" rx="4" fill="#FACC15"/>
+            <circle cx="268" cy="148" r="9" fill="#FED7AA"/><rect x="260" y="157" width="16" height="48" rx="4" fill="#FACC15"/>
+            <!-- 四面八方炸開的鞭炮火光 -->
+            <g>
+              <circle cx="152" cy="118" r="8" fill="#EF4444"/><circle cx="152" cy="118" r="4" fill="#FEF08A"/>
+              <circle cx="248" cy="115" r="9" fill="#F97316"/><circle cx="248" cy="115" r="4" fill="#FEF08A"/>
+              <circle cx="172" cy="65" r="7" fill="#EF4444"/><circle cx="230" cy="68" r="7" fill="#F97316"/>
+              <line x1="138" y1="108" x2="122" y2="98" stroke="#FACC15" stroke-width="3"/>
+              <line x1="262" y1="105" x2="278" y2="95" stroke="#FACC15" stroke-width="3"/>
+              <line x1="162" y1="54" x2="152" y2="42" stroke="#EF4444" stroke-width="3"/>
+              <line x1="238" y1="56" x2="248" y2="44" stroke="#EF4444" stroke-width="3"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 8,
+        word: '蜂仔炮',
+        sentence: '去臺南鹽水看蜂仔炮愛注意安全。',
+        chunks: ['去', '臺南鹽水', '看蜂仔炮', '愛注意', '安全。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <rect width="400" height="250" fill="#090D16"/>
+            <rect y="205" width="400" height="45" fill="#1F2937"/>
+            <!-- 鹽水巨大蜂炮城架 -->
+            <rect x="35" y="55" width="85" height="150" rx="4" fill="#991B1B" stroke="#F59E0B" stroke-width="3"/>
+            <rect x="45" y="68" width="65" height="125" fill="#450A0A"/>
+            <!-- 蜂炮密集孔洞 -->
+            <g fill="#FBBF24">
+              <circle cx="58" cy="82" r="3"/><circle cx="77" cy="82" r="3"/><circle cx="96" cy="82" r="3"/>
+              <circle cx="58" cy="105" r="3"/><circle cx="77" cy="105" r="3"/><circle cx="96" cy="105" r="3"/>
+              <circle cx="58" cy="128" r="3"/><circle cx="77" cy="128" r="3"/><circle cx="96" cy="128" r="3"/>
+              <circle cx="58" cy="151" r="3"/><circle cx="77" cy="151" r="3"/><circle cx="96" cy="151" r="3"/>
+            </g>
+            <!-- 萬炮齊發密集火光射線 -->
+            <g stroke-linecap="round">
+              <line x1="112" y1="80" x2="295" y2="38" stroke="#FACC15" stroke-width="3.5"/>
+              <line x1="112" y1="95" x2="340" y2="75" stroke="#F97316" stroke-width="4"/>
+              <line x1="112" y1="110" x2="310" y2="112" stroke="#FEF08A" stroke-width="3.5"/>
+              <line x1="112" y1="125" x2="355" y2="145" stroke="#EF4444" stroke-width="4"/>
+              <line x1="112" y1="140" x2="285" y2="165" stroke="#FACC15" stroke-width="3"/>
+              <line x1="112" y1="155" x2="330" y2="188" stroke="#F97316" stroke-width="3.5"/>
+              <!-- 閃耀火花點 -->
+              <circle cx="230" cy="54" r="4" fill="#FEF08A"/>
+              <circle cx="265" cy="92" r="5" fill="#F97316"/>
+              <circle cx="245" cy="132" r="4" fill="#FEF08A"/>
+              <circle cx="290" cy="168" r="5" fill="#EF4444"/>
+            </g>
+            <!-- 全副武裝觀眾（全罩式安全帽 + 厚外套 + 毛巾圍脖） -->
+            <g transform="translate(305, 132)">
+              <!-- 厚外套 -->
+              <rect x="6" y="34" width="38" height="44" rx="10" fill="#2563EB" stroke="#93C5FD" stroke-width="2"/>
+              <!-- 圍脖毛巾 -->
+              <rect x="10" y="28" width="30" height="10" rx="4" fill="#FACC15"/>
+              <!-- 全罩安全帽 -->
+              <circle cx="25" cy="18" r="17" fill="#EF4444" stroke="#FFFFFF" stroke-width="2"/>
+              <path d="M10 13 L26 13 L26 24 L10 22 Z" fill="#1E293B"/>
+            </g>
+          </svg>
+        `
+      },
+      {
+        id: 9,
+        word: '射炮城',
+        sentence: '我捌去苗栗參加射炮城的活動。',
+        chunks: ['我', '捌去苗栗', '參加', '射炮城的', '活動。'],
+        svg: `
+          <svg viewBox="0 0 400 250" class="w-full h-full">
+            <rect width="400" height="250" fill="#1E1B4B"/>
+            <rect y="205" width="400" height="45" fill="#312E81"/>
+            <!-- 高聳竹竿 -->
+            <line x1="200" y1="30" x2="200" y2="215" stroke="#D97706" stroke-width="7" stroke-linecap="round"/>
+            <!-- 竹竿頂端紙造小城堡（炮城） -->
+            <g transform="translate(166, 26)">
+              <rect x="8" y="18" width="52" height="36" fill="#DC2626" stroke="#FBBF24" stroke-width="2.5" rx="2"/>
+              <!-- 城垛 -->
+              <rect x="8" y="10" width="12" height="8" fill="#DC2626" stroke="#FBBF24" stroke-width="1.5"/>
+              <rect x="28" y="10" width="12" height="8" fill="#DC2626" stroke="#FBBF24" stroke-width="1.5"/>
+              <rect x="48" y="10" width="12" height="8" fill="#DC2626" stroke="#FBBF24" stroke-width="1.5"/>
+              <text x="34" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#FEF08A">炮城</text>
+            </g>
+            <!-- 炮城被擊中迸發的煙火火花 -->
+            <g>
+              <circle cx="152" cy="48" r="7" fill="#FACC15"/>
+              <circle cx="248" cy="44" r="8" fill="#F97316"/>
+              <line x1="142" y1="42" x2="124" y2="30" stroke="#FEF08A" stroke-width="3"/>
+              <line x1="258" y1="38" x2="276" y2="26" stroke="#FEF08A" stroke-width="3"/>
+              <line x1="150" y1="62" x2="132" y2="70" stroke="#EF4444" stroke-width="3"/>
+            </g>
+            <!-- 拋擲向上飛行的點燃鞭炮軌跡 -->
+            <path d="M115 162 Q135 105 168 68" fill="none" stroke="#FDBA74" stroke-width="2.5" stroke-dasharray="6 5"/>
+            <rect x="148" y="84" width="8" height="16" rx="2" fill="#EF4444" transform="rotate(35 148 84)"/>
+            <circle cx="155" cy="80" r="4" fill="#FEF08A"/>
+
+            <path d="M285 162 Q265 105 232 68" fill="none" stroke="#FDBA74" stroke-width="2.5" stroke-dasharray="6 5"/>
+            <rect x="244" y="84" width="8" height="16" rx="2" fill="#EF4444" transform="rotate(-35 244 84)"/>
+            <circle cx="244" cy="80" r="4" fill="#FEF08A"/>
+
+            <!-- 下方拋擲鞭炮的民眾與學童 -->
+            <g>
+              <circle cx="105" cy="168" r="10" fill="#FED7AA"/>
+              <rect x="96" y="178" width="18" height="32" rx="5" fill="#F59E0B"/>
+              <line x1="112" y1="182" x2="126" y2="156" stroke="#FED7AA" stroke-width="5" stroke-linecap="round"/>
+
+              <circle cx="295" cy="168" r="10" fill="#FED7AA"/>
+              <rect x="286" y="178" width="18" height="32" rx="5" fill="#10B981"/>
+              <line x1="288" y1="182" x2="274" y2="156" stroke="#FED7AA" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </svg>
+        `
+      }
+    ];
+
+    /* =====================================================================
+       2. 排行榜與遊戲狀態管理
+       ===================================================================== */
+    const STORAGE_KEY = 'tw_folk_game_leaderboard_v1';
+
+    const DEFAULT_LEADERBOARD = [
+      { id: '501-01', stars: 3, time: 35, errors: 0, isNew: false },
+      { id: '502-05', stars: 2, time: 52, errors: 2, isNew: false },
+      { id: '503-12', stars: 1, time: 68, errors: 3, isNew: false }
+    ];
+
+    let gameState = {
+      selectedClass: null, // '501' | '502' | '503'
+      selectedSeat: null,  // 1 ~ 25
+      playerId: '',
+      questions: [],       // 本局隨機抽出的 3 題
+      currentIndex: 0,     // 0 ~ 2
+      errors: 0,           // 累計錯誤次數
+      elapsedSeconds: 0,   // 經過秒數
+      timerInterval: null,
+      selectedChunks: [],  // 階段二目前排入的區塊物件 { id, text }
+      poolChunks: [],      // 階段二待選池區塊物件 { id, text, used }
+      stage2Solved: false
+    };
+
+    /* =====================================================================
+       2.2 台灣民俗五聲音階音效系統（Tone.js 即時合成）
+       ===================================================================== */
+    const SoundFX = (() => {
+      let isMuted = false;
+      let initialized = false;
+      let polySynth = null;
+      let errorSynth = null;
+
+      function ensureInit() {
+        if (typeof Tone === 'undefined') return false;
+        if (Tone.context && Tone.context.state !== 'running') {
+          Tone.start().catch(() => {});
+        }
+        if (!initialized) {
+          try {
+            // 溫暖木琴/鐘琴音色（適合台灣民俗繪本風格）
+            polySynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.01, decay: 0.22, sustain: 0.08, release: 0.35 }
+            }).toDestination();
+            polySynth.volume.value = -6;
+
+            // 溫和低音提示音色（答錯時不刺耳）
+            errorSynth = new Tone.Synth({
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.01, decay: 0.18, sustain: 0.05, release: 0.2 }
+            }).toDestination();
+            errorSynth.volume.value = -6;
+
+            initialized = true;
+          } catch (e) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      return {
+        isMuted: () => isMuted,
+        toggleMute() {
+          isMuted = !isMuted;
+          if (!isMuted) {
+            this.playClick();
+          }
+          return isMuted;
+        },
+        // 1. 一般按鈕輕敲聲（選班級、座號、切換畫面）
+        playClick() {
+          if (isMuted || !ensureInit()) return;
+          polySynth.triggerAttackRelease('G5', '32n');
+        },
+        // 2. 開始挑戰開場旋律（台灣五聲音階上行：宮商角徵羽）
+        playStart() {
+          if (isMuted || !ensureInit()) return;
+          const now = Tone.now();
+          ['C5', 'D5', 'E5', 'G5', 'A5'].forEach((note, idx) => {
+            polySynth.triggerAttackRelease(note, '16n', now + idx * 0.07);
+          });
+        },
+        // 3. 語詞區塊點選放入作答框（音高隨排列進度微幅上揚）
+        playPop(stepIndex = 0) {
+          if (isMuted || !ensureInit()) return;
+          const scale = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6'];
+          const note = scale[Math.min(stepIndex, scale.length - 1)];
+          polySynth.triggerAttackRelease(note, '32n');
+        },
+        // 4. 退回語詞區塊或全部重排
+        playPopBack() {
+          if (isMuted || !ensureInit()) return;
+          const now = Tone.now();
+          polySynth.triggerAttackRelease('E5', '32n', now);
+          polySynth.triggerAttackRelease('C5', '32n', now + 0.06);
+        },
+        // 5. 第一關看圖選語詞答對
+        playCorrectWord() {
+          if (isMuted || !ensureInit()) return;
+          const now = Tone.now();
+          polySynth.triggerAttackRelease('E5', '16n', now);
+          polySynth.triggerAttackRelease('G5', '16n', now + 0.09);
+          polySynth.triggerAttackRelease('C6', '8n', now + 0.18);
+        },
+        // 6. 第二關句子排序完全正確
+        playCorrectSentence() {
+          if (isMuted || !ensureInit()) return;
+          const now = Tone.now();
+          const melody = [
+            { n: 'G4', t: 0, d: '16n' },
+            { n: 'C5', t: 0.09, d: '16n' },
+            { n: 'E5', t: 0.18, d: '16n' },
+            { n: 'G5', t: 0.27, d: '8n' },
+            { n: 'E5', t: 0.40, d: '16n' },
+            { n: 'G5', t: 0.49, d: '4n' }
+          ];
+          melody.forEach(item => {
+            polySynth.triggerAttackRelease(item.n, item.d, now + item.t);
+          });
+        },
+        // 7. 答錯或未填寫完整提示音（溫和雙低音）
+        playError() {
+          if (isMuted || !ensureInit()) return;
+          const now = Tone.now();
+          errorSynth.triggerAttackRelease('E3', '16n', now);
+          errorSynth.triggerAttackRelease('C3', '8n', now + 0.13);
+        },
+        // 8. 結算星等慶祝音效（依 1~3 顆星播放不同熱鬧程度）
+        playFanfare(stars) {
+          if (isMuted || !ensureInit()) return;
+          const now = Tone.now();
+          if (stars === 3) {
+            // 三顆星：盛大慶典勝利號角與和弦
+            const notes = [
+              { n: 'C5', t: 0, d: '16n' },
+              { n: 'E5', t: 0.1, d: '16n' },
+              { n: 'G5', t: 0.2, d: '16n' },
+              { n: 'C6', t: 0.32, d: '8n' },
+              { n: 'A5', t: 0.48, d: '16n' },
+              { n: 'C6', t: 0.6, d: '2n' }
+            ];
+            notes.forEach(item => polySynth.triggerAttackRelease(item.n, item.d, now + item.t));
+            polySynth.triggerAttackRelease(['C5', 'E5', 'G5'], '2n', now + 0.6);
+          } else if (stars === 2) {
+            // 兩顆星：明亮鼓勵旋律
+            ['C5', 'E5', 'G5', 'A5'].forEach((n, i) => {
+              polySynth.triggerAttackRelease(n, '8n', now + i * 0.12);
+            });
+          } else {
+            // 一顆星：溫暖加油旋律
+            ['C5', 'D5', 'E5'].forEach((n, i) => {
+              polySynth.triggerAttackRelease(n, '8n', now + i * 0.15);
+            });
+          }
+        }
+      };
+    })();
+
+    /* =====================================================================
+       2.5 首頁點選式班級（501~503）與座號（1~25）初始化
+       ===================================================================== */
+    function initPlayerSelector() {
+      const classes = ['501', '502', '503'];
+      const classGroup = document.getElementById('class-btn-group');
+      const seatGrid = document.getElementById('seat-btn-grid');
+
+      classGroup.innerHTML = classes
+        .map(
+          cls => `
+          <button
+            type="button"
+            data-class="${cls}"
+            class="class-select-btn py-2.5 px-3 bg-white hover:bg-orange-100 text-red-900 border-2 border-orange-300 rounded-xl text-lg sm:text-xl font-black shadow-xs cursor-pointer transition"
+          >
+            ${cls} 班
+          </button>
+        `
+        )
+        .join('');
+
+      let seatButtonsHtml = '';
+      for (let num = 1; num <= 25; num++) {
+        seatButtonsHtml += `
+          <button
+            type="button"
+            data-seat="${num}"
+            class="seat-select-btn py-2 px-1 bg-white hover:bg-orange-100 text-amber-950 border-2 border-amber-300 rounded-xl text-base sm:text-lg font-black shadow-xs cursor-pointer transition"
+          >
+            ${num}
+          </button>
+        `;
+      }
+      seatGrid.innerHTML = seatButtonsHtml;
+
+      // 綁定班級點選
+      classGroup.querySelectorAll('.class-select-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.playClick();
+          gameState.selectedClass = btn.getAttribute('data-class');
+          updatePlayerSelectorUI();
+        });
+      });
+
+      // 綁定座號點選
+      seatGrid.querySelectorAll('.seat-select-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SoundFX.playClick();
+          gameState.selectedSeat = Number(btn.getAttribute('data-seat'));
+          updatePlayerSelectorUI();
+        });
+      });
+    }
+
+    function updatePlayerSelectorUI() {
+      const previewEl = document.getElementById('selected-player-preview');
+      const errEl = document.getElementById('input-error-msg');
+
+      // 更新班級按鈕樣式
+      document.querySelectorAll('.class-select-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-class') === gameState.selectedClass;
+        btn.className = isSelected
+          ? 'class-select-btn py-2.5 px-3 bg-gradient-to-b from-red-500 to-red-600 text-white border-2 border-red-700 rounded-xl text-lg sm:text-xl font-black shadow-md scale-[1.03] cursor-pointer transition'
+          : 'class-select-btn py-2.5 px-3 bg-white hover:bg-orange-100 text-red-900 border-2 border-orange-300 rounded-xl text-lg sm:text-xl font-black shadow-xs cursor-pointer transition';
+      });
+
+      // 更新座號按鈕樣式
+      document.querySelectorAll('.seat-select-btn').forEach(btn => {
+        const isSelected = Number(btn.getAttribute('data-seat')) === gameState.selectedSeat;
+        btn.className = isSelected
+          ? 'seat-select-btn py-2 px-1 bg-gradient-to-b from-orange-500 to-red-600 text-white border-2 border-red-700 rounded-xl text-base sm:text-lg font-black shadow-md scale-[1.05] cursor-pointer transition'
+          : 'seat-select-btn py-2 px-1 bg-white hover:bg-orange-100 text-amber-950 border-2 border-amber-300 rounded-xl text-base sm:text-lg font-black shadow-xs cursor-pointer transition';
+      });
+
+      // 更新上方預覽文字
+      if (gameState.selectedClass && gameState.selectedSeat) {
+        const formattedId = `${gameState.selectedClass}-${String(gameState.selectedSeat).padStart(2, '0')}`;
+        previewEl.textContent = formattedId;
+        previewEl.className = 'text-xl sm:text-2xl font-black text-red-700 tracking-wider animate-pop';
+        errEl.classList.add('hidden');
+      } else if (gameState.selectedClass) {
+        previewEl.textContent = `${gameState.selectedClass} 班（請再選座號）`;
+        previewEl.className = 'text-base sm:text-lg font-black text-orange-600';
+      } else if (gameState.selectedSeat) {
+        previewEl.textContent = `${gameState.selectedSeat} 號（請先選班級）`;
+        previewEl.className = 'text-base sm:text-lg font-black text-orange-600';
+      } else {
+        previewEl.textContent = '尚未選取';
+        previewEl.className = 'text-lg sm:text-xl font-black text-amber-500 tracking-wider';
+      }
+    }
+
+    /* =====================================================================
+       3. 工具函式：陣列洗牌、時間格式化、排行榜讀寫
+       ===================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function formatTimeMMSS(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function loadLeaderboard() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_LEADERBOARD));
+          return [...DEFAULT_LEADERBOARD];
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return [...DEFAULT_LEADERBOARD];
+      }
+    }
+
+    function saveScoreToLeaderboard(entry) {
+      const board = loadLeaderboard().map(item => ({ ...item, isNew: false }));
+      board.push({ ...entry, isNew: true });
+
+      // 排序規則：星等高到低 -> 時間短到長 -> 錯誤少到多
+      board.sort((a, b) => {
+        if (b.stars !== a.stars) return b.stars - a.stars;
+        if (a.time !== b.time) return a.time - b.time;
+        return a.errors - b.errors;
+      });
+
+      const top5 = board.slice(0, 5);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(top5));
+      } catch (e) {
+        // 忽略無痕模式儲存限制
+      }
+      return top5;
+    }
+
+    function renderLeaderboardTable(containerId, highlightNew = false) {
+      const container = document.getElementById(containerId);
+      const list = loadLeaderboard();
+
+      const rankBadges = ['🥇', '🥈', '🥉', '4', '5'];
+
+      let rowsHtml = list.map((item, idx) => {
+        const isHighlight = highlightNew && item.isNew;
+        const starsStr = '⭐'.repeat(item.stars);
+        const badge = idx < 3
+          ? `<span class="text-xl sm:text-2xl">${rankBadges[idx]}</span>`
+          : `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-200 text-amber-900 font-black text-sm">${rankBadges[idx]}</span>`;
+
+        return `
+          <tr class="${isHighlight ? 'bg-amber-200/80 font-black' : 'even:bg-amber-50/60'} border-b border-amber-200 transition">
+            <td class="py-3 px-2 text-center">${badge}</td>
+            <td class="py-3 px-3 font-black text-red-900">
+              ${escapeHtml(item.id)}
+              ${isHighlight ? '<span class="ml-1.5 inline-block bg-red-600 text-white text-xs px-2 py-0.5 rounded-full animate-bounce">新上榜！</span>' : ''}
+            </td>
+            <td class="py-3 px-2 text-center text-base sm:text-lg tracking-wider">${starsStr}</td>
+            <td class="py-3 px-2 text-center font-bold text-amber-900">${item.time} 秒</td>
+            <td class="py-3 px-2 text-center font-bold text-orange-800">${item.errors} 次</td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="w-full text-sm sm:text-base border-collapse">
+          <thead>
+            <tr class="bg-gradient-to-r from-amber-200 to-orange-200 text-amber-950 font-black">
+              <th class="py-2.5 px-2 rounded-tl-xl text-center">名次</th>
+              <th class="py-2.5 px-3 text-left">班級座號</th>
+              <th class="py-2.5 px-2 text-center">獲得星等</th>
+              <th class="py-2.5 px-2 text-center">完成時間</th>
+              <th class="py-2.5 px-2 rounded-tr-xl text-center">錯誤次數</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =====================================================================
+       4. 遊戲流程控制：開始、計時、關卡渲染
+       ===================================================================== */
+    function switchScreen(screenName) {
+      ['screen-start', 'screen-game', 'screen-result'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenName).classList.remove('hidden');
+
+      const hud = document.getElementById('hud-bar');
+      const footer = document.getElementById('app-footer');
+      if (screenName === 'screen-game') {
+        hud.classList.remove('hidden');
+        footer.classList.add('hidden');
+      } else {
+        hud.classList.add('hidden');
+        footer.classList.remove('hidden');
+      }
+    }
+
+    function startNewGame() {
+      const selectorBox = document.getElementById('player-selector-box');
+      const errEl = document.getElementById('input-error-msg');
+
+      if (!gameState.selectedClass || !gameState.selectedSeat) {
+        SoundFX.playError();
+        errEl.classList.remove('hidden');
+        selectorBox.classList.remove('animate-shake');
+        void selectorBox.offsetWidth;
+        selectorBox.classList.add('animate-shake');
+        return;
+      }
+
+      SoundFX.playStart();
+      const playerId = `${gameState.selectedClass}-${String(gameState.selectedSeat).padStart(2, '0')}`;
+      errEl.classList.add('hidden');
+
+      // 初始化狀態並從 9 題隨機抽 3 題
+      gameState.playerId = playerId;
+      gameState.questions = shuffleArray(FOLK_QUESTIONS).slice(0, 3);
+      gameState.currentIndex = 0;
+      gameState.errors = 0;
+      gameState.elapsedSeconds = 0;
+
+      document.getElementById('current-player-label').textContent = playerId;
+      updateHud();
+
+      // 啟動計時器
+      if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+      gameState.timerInterval = setInterval(() => {
+        gameState.elapsedSeconds++;
+        document.getElementById('hud-timer').textContent = formatTimeMMSS(gameState.elapsedSeconds);
+      }, 1000);
+
+      switchScreen('screen-game');
+      renderCurrentQuestion();
+    }
+
+    function updateHud() {
+      document.getElementById('hud-progress').textContent = `${gameState.currentIndex + 1} / 3`;
+      document.getElementById('hud-errors').textContent = gameState.errors;
+      document.getElementById('hud-timer').textContent = formatTimeMMSS(gameState.elapsedSeconds);
+    }
+
+    function setFeedback(message, type = 'info') {
+      const el = document.getElementById('feedback-text');
+      el.textContent = message;
+      el.className = 'text-sm sm:text-lg font-black text-center px-4 py-1.5 rounded-xl w-full transition-all ';
+
+      if (type === 'error') {
+        el.className += 'bg-red-100 text-red-700 border border-red-300 animate-shake';
+      } else if (type === 'success') {
+        el.className += 'bg-emerald-100 text-emerald-800 border border-emerald-300 animate-pop';
+      } else {
+        el.className += 'bg-amber-100/80 text-amber-900';
+      }
+    }
+
+    /* =====================================================================
+       5. 階段一（看圖選語詞）與 階段二（句子重組排序）
+       ===================================================================== */
+    function renderCurrentQuestion() {
+      const q = gameState.questions[gameState.currentIndex];
+      updateHud();
+
+      // 顯示階段一介面（左圖右選），隱藏階段二與主題徽章
+      document.getElementById('stage-badge').innerHTML = '🖼️ 第一關：看圖選語詞';
+      document.getElementById('stage-badge').className =
+        'inline-flex items-center gap-1.5 bg-orange-100 text-orange-800 border-2 border-orange-300 px-3.5 py-1 rounded-full font-black text-sm sm:text-base';
+
+      document.getElementById('stage-1-layout').classList.remove('hidden');
+      document.getElementById('illustration-box').innerHTML = q.svg;
+      document.getElementById('stage-2-topic-header').classList.add('hidden');
+      document.getElementById('stage-2-area').classList.add('hidden');
+
+      setFeedback('請仔細觀察插圖，點選正確的台語民俗語詞！', 'info');
+
+      // 產生 1 個正確答案 + 3 個其他題目的干擾項
+      const distractors = shuffleArray(FOLK_QUESTIONS.filter(item => item.id !== q.id))
+        .slice(0, 3)
+        .map(item => item.word);
+
+      const options = shuffleArray([q.word, ...distractors]);
+      const grid = document.getElementById('word-options-grid');
+
+      grid.innerHTML = options.map(word => `
+        <button
+          type="button"
+          data-word="${escapeHtml(word)}"
+          class="word-opt-btn py-3.5 px-4 bg-gradient-to-b from-amber-100 to-amber-200 hover:from-amber-200 hover:to-orange-200 text-red-950 border-3 border-amber-400 rounded-2xl text-xl sm:text-2xl font-black shadow-[0_4px_0_#d97706] btn-3d cursor-pointer tracking-wider"
+        >
+          ${escapeHtml(word)}
+        </button>
+      `).join('');
+
+      // 綁定選項點擊事件
+      grid.querySelectorAll('.word-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleWordOptionClick(btn, q));
+      });
+    }
+
+    function handleWordOptionClick(btn, question) {
+      const chosen = btn.getAttribute('data-word');
+      if (chosen === question.word) {
+        SoundFX.playCorrectWord();
+        // 答對語詞，進入階段二
+        btn.className =
+          'py-3.5 px-4 bg-gradient-to-b from-emerald-400 to-green-600 text-white border-3 border-emerald-700 rounded-2xl text-xl sm:text-2xl font-black shadow-[0_4px_0_#166534] tracking-wider';
+        setFeedback(`🎉 答對了！這就是「${question.word}」，接著來排排看例句吧！`, 'success');
+
+        // 停用所有按鈕避免重複點擊
+        document.querySelectorAll('.word-opt-btn').forEach(b => (b.disabled = true));
+
+        setTimeout(() => {
+          enterStage2(question);
+        }, 700);
+      } else {
+        SoundFX.playError();
+        // 答錯語詞
+        gameState.errors++;
+        updateHud();
+        btn.classList.remove('animate-shake');
+        void btn.offsetWidth; // 觸發重繪讓動畫可重複播放
+        btn.classList.add('animate-shake', 'from-red-200', 'to-red-300', 'border-red-500');
+        setFeedback('❌ 再試一次喔！仔細看看圖中的活動特色！', 'error');
+      }
+    }
+
+    function enterStage2(question) {
+      gameState.stage2Solved = false;
+      gameState.selectedChunks = [];
+
+      // 建立不重複索引的區塊物件，避免同字詞混淆
+      const rawChunks = question.chunks.map((text, idx) => ({
+        uid: idx,
+        text,
+        used: false
+      }));
+      gameState.poolChunks = shuffleArray(rawChunks);
+
+      // 更新標題與階段標籤：隱藏階段一圖片區，改以醒目大字徽章顯示主題語詞
+      document.getElementById('stage-badge').innerHTML = '🧩 第二關：句子重組排序';
+      document.getElementById('stage-badge').className =
+        'inline-flex items-center gap-1.5 bg-red-100 text-red-800 border-2 border-red-300 px-3.5 py-1 rounded-full font-black text-sm sm:text-base';
+
+      document.getElementById('stage-1-layout').classList.add('hidden');
+      document.getElementById('stage-2-topic-header').classList.remove('hidden');
+      document.getElementById('revealed-word-text').textContent = question.word;
+
+      document.getElementById('stage-2-area').classList.remove('hidden');
+
+      document.getElementById('btn-check-sentence').classList.remove('hidden');
+      document.getElementById('btn-next-question').classList.add('hidden');
+
+      setFeedback('請依照語意順序，點擊下方的語詞區塊組成完整句子！', 'info');
+      renderSentenceBuilder();
+    }
+
+    function renderSentenceBuilder() {
+      const slotsEl = document.getElementById('sentence-answer-slots');
+      const poolEl = document.getElementById('sentence-word-pool');
+
+      // 渲染作答框（大字體 24px~28px 設計，兼顧清晰度與單頁免捲動）
+      if (gameState.selectedChunks.length === 0) {
+        slotsEl.innerHTML = `<span class="text-amber-600/75 font-bold text-base sm:text-lg mx-auto">（請點擊下方大字語詞區塊依序填入這裡）</span>`;
+      } else {
+        slotsEl.innerHTML = gameState.selectedChunks
+          .map(
+            (chunk, index) => `
+            <button
+              type="button"
+              data-slot-index="${index}"
+              ${gameState.stage2Solved ? 'disabled' : ''}
+              class="slot-chunk-btn px-4 py-2.5 bg-white hover:bg-red-50 text-red-950 border-3 border-red-500 rounded-2xl text-2xl sm:text-[28px] leading-snug font-black shadow-md cursor-pointer transition animate-pop"
+            >
+              ${escapeHtml(chunk.text)}
+            </button>
+          `
+          )
+          .join('');
+      }
+
+      // 渲染待選語詞池（大字體 24px~28px 設計）
+      poolEl.innerHTML = gameState.poolChunks
+        .map(chunk => {
+          if (chunk.used) {
+            return `
+              <span class="px-4 py-2.5 bg-amber-100/50 text-transparent border-3 border-dashed border-amber-300 rounded-2xl text-2xl sm:text-[28px] leading-snug font-black select-none">
+                ${escapeHtml(chunk.text)}
+              </span>
+            `;
+          }
+          return `
+            <button
+              type="button"
+              data-uid="${chunk.uid}"
+              ${gameState.stage2Solved ? 'disabled' : ''}
+              class="pool-chunk-btn px-4 py-2.5 bg-gradient-to-b from-amber-100 to-orange-200 hover:from-amber-200 hover:to-orange-300 text-amber-950 border-3 border-orange-500 rounded-2xl text-2xl sm:text-[28px] leading-snug font-black shadow-[0_4px_0_#ea580c] btn-3d cursor-pointer"
+            >
+              ${escapeHtml(chunk.text)}
+            </button>
+          `;
+        })
+        .join('');
+
+      // 綁定點擊事件（若尚未過關）
+      if (!gameState.stage2Solved) {
+        poolEl.querySelectorAll('.pool-chunk-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = Number(btn.getAttribute('data-uid'));
+            const target = gameState.poolChunks.find(c => c.uid === uid);
+            if (target && !target.used) {
+              SoundFX.playPop(gameState.selectedChunks.length);
+              target.used = true;
+              gameState.selectedChunks.push(target);
+              renderSentenceBuilder();
+            }
+          });
+        });
+
+        slotsEl.querySelectorAll('.slot-chunk-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const slotIdx = Number(btn.getAttribute('data-slot-index'));
+            const removed = gameState.selectedChunks.splice(slotIdx, 1)[0];
+            if (removed) {
+              SoundFX.playPopBack();
+              const target = gameState.poolChunks.find(c => c.uid === removed.uid);
+              if (target) target.used = false;
+              renderSentenceBuilder();
+            }
+          });
+        });
+      }
+    }
+
+    function checkSentenceOrder() {
+      const q = gameState.questions[gameState.currentIndex];
+
+      if (gameState.selectedChunks.length < q.chunks.length) {
+        SoundFX.playError();
+        setFeedback('⚠️ 還有語詞區塊還沒放進作答框喔！', 'error');
+        return;
+      }
+
+      const userOrder = gameState.selectedChunks.map(c => c.text);
+      const isCorrect = userOrder.every((txt, i) => txt === q.chunks[i]);
+
+      if (isCorrect) {
+        SoundFX.playCorrectSentence();
+        gameState.stage2Solved = true;
+        renderSentenceBuilder();
+
+        // 作答框轉為綠色成功樣式
+        const slotsEl = document.getElementById('sentence-answer-slots');
+        slotsEl.className =
+          'min-h-[82px] p-3 sm:p-4 bg-emerald-50 rounded-2xl border-4 border-emerald-500 flex flex-wrap items-center gap-2.5 sm:gap-3 transition-all';
+
+        setFeedback(`🌟 太棒了！句子完全正確：「${q.sentence}」`, 'success');
+
+        document.getElementById('btn-check-sentence').classList.add('hidden');
+        const nextBtn = document.getElementById('btn-next-question');
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = gameState.currentIndex === 2 ? '🏆 查看成績' : '下一題 ➡️';
+      } else {
+        SoundFX.playError();
+        gameState.errors++;
+        updateHud();
+        const slotsEl = document.getElementById('sentence-answer-slots');
+        slotsEl.classList.remove('animate-shake');
+        void slotsEl.offsetWidth;
+        slotsEl.classList.add('animate-shake');
+        setFeedback('❌ 順序好像不太對喔，再檢查一下！', 'error');
+      }
+    }
+
+    function handleNextQuestion() {
+      SoundFX.playClick();
+      if (gameState.currentIndex < 2) {
+        gameState.currentIndex++;
+        // 還原作答框樣式
+        document.getElementById('sentence-answer-slots').className =
+          'min-h-[82px] p-3 sm:p-4 bg-amber-50/95 rounded-2xl border-4 border-dashed border-orange-400 flex flex-wrap items-center gap-2.5 sm:gap-3 transition-all';
+        renderCurrentQuestion();
+      } else {
+        finishGame();
+      }
+    }
+
+    /* =====================================================================
+       6. 三星評分結算與排行榜更新
+       ===================================================================== */
+    function calculateStars(totalTime, totalErrors) {
+      // ⭐⭐⭐ 三顆星：全對或最多錯 1 次，且總完成時間 <= 45 秒
+      if (totalErrors <= 1 && totalTime <= 45) {
+        return 3;
+      }
+      // ⭐⭐ 兩顆星：未達三星標準，且錯誤 <= 4 次、時間 <= 60 秒
+      if (totalErrors <= 4 && totalTime <= 60) {
+        return 2;
+      }
+      // ⭐ 一顆星：其餘完成 3 題者
+      return 1;
+    }
+
+    function finishGame() {
+      if (gameState.timerInterval) {
+        clearInterval(gameState.timerInterval);
+        gameState.timerInterval = null;
+      }
+
+      const totalTime = gameState.elapsedSeconds;
+      const totalErrors = gameState.errors;
+      const stars = calculateStars(totalTime, totalErrors);
+
+      // 依星等播放慶祝音效
+      SoundFX.playFanfare(stars);
+
+      // 儲存至排行榜
+      saveScoreToLeaderboard({
+        id: gameState.playerId,
+        stars,
+        time: totalTime,
+        errors: totalErrors
+      });
+
+      // 填入結算資料
+      document.getElementById('result-player-id').textContent = gameState.playerId;
+      document.getElementById('result-time').textContent = totalTime;
+      document.getElementById('result-errors').textContent = totalErrors;
+
+      // 動畫顯示三顆星（亮星 vs 暗星）
+      const starsContainer = document.getElementById('result-stars-display');
+      starsContainer.innerHTML = [1, 2, 3]
+        .map(num => {
+          const lit = num <= stars;
+          return `<span class="star-pop-${num} ${lit ? 'drop-shadow-md' : 'opacity-25 grayscale'}">⭐</span>`;
+        })
+        .join('');
+
+      // 稱號與建議文字
+      const titleEl = document.getElementById('result-rank-title');
+      const adviceEl = document.getElementById('result-advice-box');
+
+      if (stars === 3) {
+        titleEl.textContent = '👑 民俗小達人（三顆星）';
+        adviceEl.innerHTML = '太厲害了！你對台灣民俗語詞與句型都非常熟練，速度和正確率都是滿分表現！';
+      } else if (stars === 2) {
+        titleEl.textContent = '👏 表現很棒喔（兩顆星）';
+        const tips = [];
+        if (totalTime > 45) tips.push(`時間縮短至 45 秒內（目前 ${totalTime} 秒）`);
+        if (totalErrors > 1) tips.push(`錯誤減少到 1 次以內（目前 ${totalErrors} 次）`);
+        adviceEl.innerHTML = `💡 距離 ⭐⭐⭐【民俗小達人】只差一步囉！只要把${tips.join('、')}，就能拿下三顆星！`;
+      } else {
+        titleEl.textContent = '💪 繼續加油（一顆星）';
+        const tips = [];
+        if (totalTime > 60) tips.push(`完成時間控制在 60 秒內（目前 ${totalTime} 秒）`);
+        if (totalErrors > 4) tips.push(`錯誤次數控制在 4 次以內（目前 ${totalErrors} 次）`);
+        adviceEl.innerHTML = `💡 挑戰成功！下次試著把${tips.join('、')}，就能升級成 ⭐⭐【表現很棒喔】！`;
+      }
+
+      renderLeaderboardTable('result-leaderboard-container', true);
+      switchScreen('screen-result');
+    }
+
+    /* =====================================================================
+       7. 清除排行榜與事件綁定
+       ===================================================================== */
+    function requestClearLeaderboard() {
+      SoundFX.playClick();
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      SoundFX.playClick();
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function confirmClearLeaderboard() {
+      SoundFX.playClick();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_LEADERBOARD));
+      } catch (e) {}
+      renderLeaderboardTable('start-leaderboard-container', false);
+      renderLeaderboardTable('result-leaderboard-container', false);
+      closeConfirmModal();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initPlayerSelector();
+      renderLeaderboardTable('start-leaderboard-container', false);
+
+      // 頂部音效開關按鈕
+      document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+        const muted = SoundFX.toggleMute();
+        document.getElementById('sound-icon').textContent = muted ? '🔇' : '🔊';
+        document.getElementById('sound-label').textContent = muted ? '已靜音' : '音效開';
+      });
+
+      document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+
+      document.getElementById('btn-reset-sentence').addEventListener('click', () => {
+        if (gameState.stage2Solved) return;
+        SoundFX.playPopBack();
+        gameState.selectedChunks = [];
+        gameState.poolChunks.forEach(c => (c.used = false));
+        renderSentenceBuilder();
+      });
+
+      document.getElementById('btn-check-sentence').addEventListener('click', checkSentenceOrder);
+      document.getElementById('btn-next-question').addEventListener('click', handleNextQuestion);
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        startNewGame();
+      });
+
+      document.getElementById('btn-back-home').addEventListener('click', () => {
+        SoundFX.playClick();
+        renderLeaderboardTable('start-leaderboard-container', false);
+        switchScreen('screen-start');
+      });
+    });
+  </script>
+</body>
+</html>
